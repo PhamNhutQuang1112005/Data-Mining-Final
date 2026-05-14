@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🛒 Smart Basket v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+/* ══ TOKENS ══════════════════════════════════════════════════ */
+:root {
+  --bg:      #050709;
+  --s1:      #0d1117;
+  --s2:      #161b26;
+  --s3:      #1f2937;
+  --border:  rgba(255,255,255,0.06);
+  --b2:      rgba(255,255,255,0.1);
+  --a1:      #00d4ff;
+  --a2:      #7c3aed;
+  --a3:      #10b981;
+  --a4:      #f59e0b;
+  --red:     #ef4444;
+  --text:    #f1f5f9;
+  --muted:   #64748b;
+  --muted2:  #94a3b8;
+  --r:       12px;
+  --r2:      8px;
+  --sh:      0 4px 24px rgba(0,0,0,0.5);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Space Grotesk',sans-serif;
+  font-size:14px;
+  line-height:1.6;
+  min-height:100vh;
+}
+/* grid bg */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(0,212,255,0.04) 0%, transparent 50%),
+    radial-gradient(circle at 85% 80%, rgba(124,58,237,0.05) 0%, transparent 50%);
+  pointer-events:none;z-index:0;
+}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px 80px;position:relative;z-index:1}
+
+/* ══ HEADER ══════════════════════════════════════════════════ */
+header{
+  padding:24px 0 20px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border);margin-bottom:28px;
+}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-box{
+  width:42px;height:42px;border-radius:10px;
+  background:linear-gradient(135deg,var(--a1),var(--a2));
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+}
+.logo h1{font-size:20px;font-weight:700;letter-spacing:-0.5px}
+.logo h1 em{font-style:normal;color:var(--a1)}
+.logo small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.hstats{display:flex;gap:24px}
+.hs{text-align:right}
+.hs-v{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:600;color:var(--a1)}
+.hs-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+
+/* ══ TAB NAV ════════════════════════════════════════════════ */
+.nav{
+  display:flex;gap:2px;
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:var(--r);padding:4px;margin-bottom:28px;
+  overflow-x:auto;
+}
+.nav-btn{
+  display:flex;align-items:center;gap:7px;
+  padding:9px 18px;border-radius:9px;border:none;
+  background:transparent;color:var(--muted);
+  font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:500;
+  cursor:pointer;transition:all .2s;white-space:nowrap;
+}
+.nav-btn.active{background:var(--s2);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.nav-btn:hover:not(.active){color:var(--text)}
+.nav-btn .ico{font-size:15px}
+.badge-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--a3);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.panel{display:none}
+.panel.active{display:block}
+
+/* ══ CARDS ══════════════════════════════════════════════════ */
+.card{
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:var(--r);padding:22px;box-shadow:var(--sh);
+}
+.card+.card{margin-top:16px}
+.card-head{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;
+}
+.card-title{
+  font-size:12px;font-weight:600;text-transform:uppercase;
+  letter-spacing:1.2px;color:var(--muted2);
+  display:flex;align-items:center;gap:8px;
+}
+.card-title::before{
+  content:'';width:3px;height:14px;border-radius:2px;
+  background:linear-gradient(var(--a1),var(--a2));flex-shrink:0;
+}
+
+/* ══ GRID ═══════════════════════════════════════════════════ */
+.g2{display:grid;grid-template-columns:400px 1fr;gap:20px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:1100px){.g2{grid-template-columns:1fr}}
+@media(max-width:800px){.g3,.g4{grid-template-columns:1fr 1fr}}
+
+/* ══ FORM INPUTS ════════════════════════════════════════════ */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--muted2);margin-bottom:6px;font-weight:500}
+input[type=text],input[type=number],select,textarea{
+  width:100%;padding:10px 14px;
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:var(--r2);color:var(--text);
+  font-family:'Space Grotesk',sans-serif;font-size:13px;
+  outline:none;transition:border-color .2s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--a1)}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+.search-wrap{position:relative}
+.search-wrap input{padding-left:38px}
+.search-ico{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  color:var(--muted);font-size:15px;pointer-events:none;
+}
+.dropdown{
+  position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:200;
+  background:var(--s1);border:1px solid var(--b2);
+  border-radius:var(--r2);max-height:220px;overflow-y:auto;
+  box-shadow:0 12px 40px rgba(0,0,0,.7);display:none;
+}
+.dropdown.open{display:block}
+.dd-item{
+  padding:10px 14px;cursor:pointer;font-size:13px;
+  display:flex;align-items:center;gap:10px;transition:background .15s;
+}
+.dd-item:hover{background:var(--s2)}
+
+/* ══ CART TAGS ══════════════════════════════════════════════ */
+.cart-area{display:flex;flex-wrap:wrap;gap:8px;min-height:46px;padding:4px 0}
+.tag{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,.2);
+  border-radius:7px;padding:5px 11px;font-size:13px;
+  animation:tagIn .2s ease;
+}
+@keyframes tagIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+.tag-x{background:none;border:none;color:var(--muted2);cursor:pointer;font-size:14px;line-height:1;padding:0}
+.tag-x:hover{color:var(--red)}
+
+/* ══ BUTTONS ════════════════════════════════════════════════ */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:10px 20px;border-radius:var(--r2);border:none;
+  font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;
+  cursor:pointer;transition:all .2s;
+}
+.btn-primary{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff}
+.btn-primary:hover{opacity:.88;transform:translateY(-1px)}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted2)}
+.btn-ghost:hover{border-color:var(--b2);color:var(--text)}
+.btn-green{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:var(--a3)}
+.btn-green:hover{background:rgba(16,185,129,.25)}
+.btn-full{width:100%;padding:13px}
+
+/* ══ REC CARDS ══════════════════════════════════════════════ */
+.rec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.rc{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:var(--r);padding:15px;cursor:pointer;
+  transition:all .2s;position:relative;overflow:hidden;
+  animation:cardIn .3s both;
+}
+.rc::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--a1),var(--a2));
+  opacity:0;transition:opacity .2s;
+}
+.rc:hover{border-color:rgba(0,212,255,.3);transform:translateY(-2px)}
+.rc:hover::after{opacity:1}
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.rc-rank{font-size:10px;color:var(--muted);margin-bottom:6px;font-family:'JetBrains Mono',monospace}
+.rc-name{font-size:13px;font-weight:500;line-height:1.4;margin-bottom:9px}
+.rc-badge{
+  display:inline-block;padding:2px 7px;border-radius:5px;
+  font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;
+}
+.badge-rule{background:rgba(0,212,255,.1);color:var(--a1)}
+.badge-pop{background:rgba(245,158,11,.1);color:var(--a4)}
+.badge-pers{background:rgba(16,185,129,.1);color:var(--a3)}
+.rc-score{margin-top:7px;font-size:11px;color:var(--muted)}
+.rc-score b{color:var(--a1);font-family:'JetBrains Mono',monospace}
+.rc-add{
+  width:100%;margin-top:9px;padding:6px;
+  background:rgba(0,212,255,.07);border:1px solid rgba(0,212,255,.15);
+  border-radius:6px;color:#94c8d8;font-size:11px;cursor:pointer;transition:all .15s;
+}
+.rc-add:hover{background:rgba(0,212,255,.15)}
+.rc-add.added{background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.25);color:var(--a3)}
+
+/* ══ STAT CARDS ═════════════════════════════════════════════ */
+.stat-card{
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:var(--r);padding:18px;
+}
+.sc-val{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:600;color:var(--a1)}
+.sc-lbl{font-size:12px;color:var(--muted);margin-top:4px}
+.sc-icon{font-size:28px;margin-bottom:8px}
+
+/* ══ TABLE ══════════════════════════════════════════════════ */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{
+  padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);
+  font-size:11px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.8px;color:var(--muted);background:var(--s1);
+}
+td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.03)}
+tr:hover td{background:rgba(255,255,255,.02)}
+.chip{
+  display:inline-block;padding:2px 8px;border-radius:5px;
+  font-size:11px;font-weight:600;
+}
+.chip-blue{background:rgba(0,212,255,.1);color:var(--a1)}
+.chip-purple{background:rgba(124,58,237,.15);color:#a78bfa}
+.chip-green{background:rgba(16,185,129,.1);color:var(--a3)}
+.chip-orange{background:rgba(245,158,11,.1);color:var(--a4)}
+.chip-red{background:rgba(239,68,68,.1);color:var(--red)}
+
+/* ══ PROGRESS BAR ═══════════════════════════════════════════ */
+.prog-bar{height:5px;background:var(--s3);border-radius:3px;overflow:hidden;margin-top:6px}
+.prog-fill{height:100%;border-radius:3px;transition:width .6s ease;background:linear-gradient(90deg,var(--a1),var(--a2))}
+
+/* ══ UPLOAD ZONE ════════════════════════════════════════════ */
+.upload-zone{
+  border:2px dashed var(--border);border-radius:var(--r);
+  padding:40px;text-align:center;cursor:pointer;
+  transition:all .2s;position:relative;
+}
+.upload-zone:hover,.upload-zone.dragover{
+  border-color:var(--a1);background:rgba(0,212,255,.03);
+}
+.upload-zone input[type=file]{
+  position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;
+}
+.upload-ico{font-size:40px;margin-bottom:12px}
+.upload-name{
+  display:inline-block;margin-top:10px;padding:4px 12px;
+  background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.2);
+  border-radius:6px;font-size:12px;color:var(--a3);
+}
+
+/* ══ STORE LAYOUT ═══════════════════════════════════════════ */
+.store-canvas-wrap{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px;overflow:auto;position:relative;
+}
+.store-canvas{position:relative;width:760px;height:420px;margin:0 auto}
+.zone-block{
+  position:absolute;border-radius:10px;cursor:pointer;
+  border:2px solid transparent;transition:all .2s;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  user-select:none;
+}
+.zone-block:hover{filter:brightness(1.2);border-color:rgba(255,255,255,.3)}
+.zone-block.selected{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.3)}
+.zone-lbl{font-size:11px;font-weight:600;text-align:center;padding:4px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.zone-count{font-size:10px;opacity:.8;color:#fff}
+.assign-panel{
+  background:var(--s1);border:1px solid var(--b2);
+  border-radius:var(--r);padding:16px;margin-top:14px;
+}
+
+/* ══ SPINNER ════════════════════════════════════════════════ */
+.spin{
+  display:none;width:22px;height:22px;
+  border:3px solid var(--border);border-top-color:var(--a1);
+  border-radius:50%;animation:sp .7s linear infinite;
+}
+@keyframes sp{to{transform:rotate(360deg)}}
+.loading-overlay{
+  display:none;position:absolute;inset:0;background:rgba(5,7,9,.8);
+  border-radius:var(--r);z-index:10;
+  align-items:center;justify-content:center;flex-direction:column;gap:12px;
+}
+.loading-overlay.show{display:flex}
+.loading-overlay .spin{display:block}
+
+/* ══ ALERTS ═════════════════════════════════════════════════ */
+.alert{
+  padding:12px 16px;border-radius:var(--r2);font-size:13px;margin-bottom:12px;
+}
+.alert-info{background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);color:var(--a1)}
+.alert-ok{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);color:var(--a3)}
+.alert-err{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:var(--red)}
+
+/* ══ CUSTOMER PANEL ═════════════════════════════════════════ */
+.cust-header{
+  display:flex;align-items:center;gap:14px;padding-bottom:16px;
+  border-bottom:1px solid var(--border);margin-bottom:16px;
+}
+.cust-avatar{
+  width:48px;height:48px;border-radius:50%;
+  background:linear-gradient(135deg,var(--a2),var(--a1));
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;font-weight:700;color:#fff;flex-shrink:0;
+}
+.hist-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 0;border-bottom:1px solid rgba(255,255,255,.03);
+}
+.hist-bar{flex:1;margin:0 12px}
+
+/* ══ SEPARATOR ══════════════════════════════════════════════ */
+.sep{border:none;border-top:1px solid var(--border);margin:20px 0}
+
+/* ══ ALGO SELECTOR ══════════════════════════════════════════ */
+.algo-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.algo-card{
+  border:2px solid var(--border);border-radius:var(--r);
+  padding:14px;cursor:pointer;transition:all .2s;
+}
+.algo-card.selected{border-color:var(--a1);background:rgba(0,212,255,.05)}
+.algo-card input[type=radio]{display:none}
+.algo-title{font-size:14px;font-weight:600;margin-bottom:4px}
+.algo-desc{font-size:11px;color:var(--muted)}
+.algo-tag{
+  display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;
+  font-weight:600;margin-top:6px;
+}
+
+/* ══ PREP CHECKBOXES ════════════════════════════════════════ */
+.check-group{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.check-item{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px}
+.check-item input[type=checkbox]{
+  width:16px;height:16px;cursor:pointer;accent-color:var(--a1);
+}
+
+/* ══ TOOLTIP ════════════════════════════════════════════════ */
+[title]{cursor:help}
+
+/* ══ SCROLLBAR ══════════════════════════════════════════════ */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--s1)}
+::-webkit-scrollbar-thumb{background:var(--s3);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--b2)}
+
+/* ══ TOAST ══════════════════════════════════════════════════ */
+#toast{
+  position:fixed;bottom:24px;right:24px;z-index:999;
+  background:var(--s2);border:1px solid var(--b2);
+  border-radius:var(--r);padding:12px 18px;font-size:13px;
+  box-shadow:0 8px 32px rgba(0,0,0,.6);
+  transform:translateY(12px);opacity:0;
+  transition:all .3s;pointer-events:none;max-width:320px;
+}
+#toast.show{transform:translateY(0);opacity:1}
+#toast.ok{border-color:rgba(16,185,129,.4);color:var(--a3)}
+#toast.err{border-color:rgba(239,68,68,.4);color:var(--red)}
+
+/* ══ EMPTY STATE ════════════════════════════════════════════ */
+.empty{text-align:center;padding:40px;color:var(--muted)}
+.empty-ico{font-size:40px;margin-bottom:12px;display:block}
+
+/* ══ ACTIVE DATASET BANNER ══════════════════════════════════ */
+#active-banner{
+  display:none;margin-bottom:16px;padding:10px 16px;
+  background:rgba(124,58,237,.12);border:1px solid rgba(124,58,237,.35);
+  border-radius:var(--r2);align-items:center;gap:12px;flex-wrap:wrap;
+}
+#active-banner.show{display:flex}
+.ab-label{font-size:12px;color:var(--muted2);font-weight:500}
+.ab-name{font-weight:700;color:#a78bfa;font-size:13px}
+.ab-rules{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.btn-reset{
+  margin-left:auto;padding:5px 12px;border-radius:6px;
+  border:1px solid rgba(239,68,68,.3);background:rgba(239,68,68,.08);
+  color:var(--red);font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;
+  font-family:'Space Grotesk',sans-serif;
+}
+.btn-reset:hover{background:rgba(239,68,68,.18)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-box">🛒</div>
+    <div>
+      <h1>Smart <em>Basket</em></h1>
+      <small>Hệ thống gợi ý thông minh v2.0</small>
+    </div>
+  </div>
+  <div class="hstats" id="hstats">
+    <div class="hs"><div class="hs-v" id="h-items">—</div><div class="hs-l">Sản phẩm</div></div>
+    <div class="hs"><div class="hs-v" id="h-rules">—</div><div class="hs-l">Luật KH</div></div>
+    <div class="hs"><div class="hs-v" id="h-cust">—</div><div class="hs-l">Khách hàng</div></div>
+    <div class="hs"><div class="hs-v" id="h-sess">—</div><div class="hs-l">Phiên mua</div></div>
+  </div>
+</header>
+
+<!-- NAV TABS -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="switchTab('recommend')">
+    <span class="ico">🎯</span> Gợi Ý
+  </button>
+  <button class="nav-btn" onclick="switchTab('customers')">
+    <span class="ico">👤</span> Khách Hàng
+  </button>
+  <button class="nav-btn" onclick="switchTab('layout')">
+    <span class="ico">🏪</span> Gian Hàng
+  </button>
+  <button class="nav-btn" onclick="switchTab('upload')">
+    <span class="ico">📤</span> Upload & Phân Tích
+  </button>
+  <button class="nav-btn" onclick="switchTab('analytics')">
+    <span class="ico">📊</span> Analytics
+    <span class="badge-dot"></span>
+  </button>
+</nav>
+
+<!-- ACTIVE DATASET BANNER -->
+<div id="active-banner">
+  <span class="ab-label">Đang dùng dataset:</span>
+  <span class="ab-name" id="ab-name">—</span>
+  <span class="ab-rules" id="ab-rules"></span>
+  <button class="btn-reset" onclick="resetDataset()">✕ Quay về mặc định</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- TAB 1: GỢI Ý -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="panel active" id="tab-recommend">
+  <div class="g2">
+    <!-- LEFT: Giỏ hàng -->
+    <div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🛒 Giỏ Hàng</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="spin" id="spin-rec"></div>
+          </div>
+        </div>
+
+        <!-- Customer ID -->
+        <div style="display:flex;gap:8px;margin-bottom:14px">
+          <div class="field" style="flex:1;margin:0">
+            <label>ID Khách hàng (tuỳ chọn)</label>
+            <input type="text" id="cust-id" placeholder="vd: kh_001, guest..." />
+          </div>
+          <div class="field" style="flex:1;margin:0">
+            <label>Tên</label>
+            <input type="text" id="cust-name" placeholder="Tên khách hàng..." />
+          </div>
+        </div>
+
+        <!-- Search item -->
+        <div class="field">
+          <label>Thêm sản phẩm vào giỏ</label>
+          <div class="search-wrap">
+            <span class="search-ico">🔍</span>
+            <input type="text" id="item-search" placeholder="Tìm sản phẩm..." autocomplete="off"
+              oninput="searchItems(this.value)" onkeydown="searchKeydown(event)"/>
+            <div class="dropdown" id="item-dd"></div>
+          </div>
+        </div>
+
+        <!-- Cart items -->
+        <div class="cart-area" id="cart-area">
+          <span style="color:var(--muted);font-size:13px;font-style:italic">Giỏ hàng trống — tìm và thêm sản phẩm</span>
+        </div>
+
+        <hr class="sep"/>
+
+        <!-- Nút hành động -->
+        <button class="btn btn-primary btn-full" onclick="doRecommend()">
+          ✨ Gợi Ý Thông Minh
+        </button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+          <button class="btn btn-green" onclick="saveSession()">💾 Lưu phiên</button>
+          <button class="btn btn-ghost" onclick="clearCart()">🗑 Xóa giỏ</button>
+        </div>
+        <div id="save-msg" style="margin-top:8px"></div>
+      </div>
+
+      <!-- History nhanh nếu có customer -->
+      <div class="card" id="quick-hist" style="display:none">
+        <div class="card-title">🕓 Hay Mua</div>
+        <div id="quick-hist-list"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Gợi ý -->
+    <div>
+      <div class="card" style="position:relative">
+        <div class="loading-overlay" id="rec-overlay">
+          <div class="spin"></div>
+          <span style="color:var(--muted);font-size:13px">Đang tính gợi ý...</span>
+        </div>
+        <div class="card-head">
+          <div class="card-title">💡 Sản Phẩm Gợi Ý</div>
+          <span style="font-size:11px;color:var(--muted)" id="rec-count"></span>
+        </div>
+        <div class="rec-grid" id="rec-grid">
+          <div class="empty">
+            <span class="empty-ico">🎯</span>
+            <p>Thêm sản phẩm vào giỏ<br>để nhận gợi ý thông minh</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rule detail -->
+      <div class="card" id="rule-card" style="display:none;margin-top:16px">
+        <div class="card-title">🔗 Chi Tiết Luật Kết Hợp</div>
+        <div id="rule-detail"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- TAB 2: KHÁCH HÀNG -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="panel" id="tab-customers">
+  <div class="g2">
+    <!-- List khách hàng -->
+    <div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">👥 Danh Sách Khách Hàng</div>
+          <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="loadCustomers()">↻ Làm mới</button>
+        </div>
+        <div id="cust-list">
+          <div class="empty"><span class="empty-ico">👤</span><p>Chưa có khách hàng nào.<br>Lưu phiên mua đầu tiên!</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chi tiết khách hàng -->
+    <div>
+      <div class="card" id="cust-detail" style="display:none">
+        <div id="cust-detail-inner"></div>
+      </div>
+      <div class="card" id="cust-empty-hint" style="text-align:center;padding:40px">
+        <span style="font-size:36px">👈</span>
+        <p style="color:var(--muted);margin-top:10px">Chọn một khách hàng để xem chi tiết</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- TAB 3: GIAN HÀNG -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="panel" id="tab-layout">
+  <div style="display:grid;grid-template-columns:1fr 320px;gap:20px">
+    <!-- Canvas -->
+    <div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🏪 Sơ Đồ Gian Hàng</div>
+          <span style="font-size:12px;color:var(--muted)">Click zone để phân công sản phẩm</span>
+        </div>
+        <div class="store-canvas-wrap">
+          <div class="store-canvas" id="store-canvas"></div>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:10px;text-align:center">
+          🟢 Xanh = nhiều sản phẩm phân công &nbsp;|&nbsp; Màu = danh mục zone
+        </p>
+      </div>
+
+      <!-- Gợi ý đặt gần nhau -->
+      <div class="card" style="margin-top:16px">
+        <div class="card-head">
+          <div class="card-title">💡 Nên Đặt Gần Nhau</div>
+          <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="loadLayoutSuggestions()">↻</button>
+        </div>
+        <div id="layout-sug-list">
+          <div class="empty"><span class="empty-ico">🔍</span><p>Đang tải gợi ý...</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar: phân công sản phẩm -->
+    <div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">📦 Phân Công Sản Phẩm</div>
+        <div class="field">
+          <label>Chọn sản phẩm</label>
+          <div class="search-wrap">
+            <span class="search-ico">🔍</span>
+            <input type="text" id="layout-search" placeholder="Tìm sản phẩm..."
+              oninput="searchLayoutItems(this.value)" autocomplete="off"/>
+            <div class="dropdown" id="layout-dd"></div>
+          </div>
+        </div>
+        <div id="selected-item-badge" style="display:none;margin-bottom:10px">
+          <span class="chip chip-blue" id="selected-item-name"></span>
+        </div>
+
+        <!-- Dự đoán thông minh + trạng thái zone hiện tại -->
+        <div id="zone-sug-area" style="display:none;margin-bottom:14px">
+          <div id="cur-zone-info" style="margin-bottom:8px"></div>
+          <!-- Dự đoán từ dữ liệu gán nhãn -->
+          <div id="labeled-pred-area" style="display:none;margin-bottom:10px">
+            <div style="font-size:11px;font-weight:600;color:var(--muted2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px">
+              🤖 Dự đoán thông minh (từ dữ liệu đã học)
+            </div>
+            <div id="labeled-pred-card"></div>
+          </div>
+          <!-- Gợi ý từ luật kết hợp -->
+          <div id="rule-sug-header" style="font-size:11px;font-weight:600;color:var(--muted2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px">
+            💡 Gợi ý thêm (theo luật kết hợp)
+          </div>
+          <div id="zone-sug-list"></div>
+        </div>
+
+        <div class="field">
+          <label>Chọn Zone / Khu vực</label>
+          <select id="zone-select">
+            <option value="">-- Chọn zone --</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="assignToZone()">✅ Phân Công</button>
+        <div id="assign-msg" style="margin-top:8px"></div>
+      </div>
+
+      <!-- Sản phẩm trong zone đã chọn -->
+      <div class="card" id="zone-products-card" style="margin-top:16px;display:none">
+        <div class="card-title" id="zone-products-title">Sản phẩm trong zone</div>
+        <div id="zone-products-list" style="margin-top:12px"></div>
+      </div>
+
+      <!-- Legend -->
+      <div class="card" style="margin-top:16px">
+        <div class="card-title" style="margin-bottom:12px">🗺 Các Zone</div>
+        <div id="zone-legend"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- TAB 4: UPLOAD & PHÂN TÍCH -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="panel" id="tab-upload">
+  <div class="g2">
+    <!-- LEFT: config -->
+    <div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px">📤 Tải Lên Dữ Liệu</div>
+
+        <!-- Upload zone -->
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="upload-file" accept=".csv,.xlsx,.xls" onchange="fileSelected(this)"/>
+          <div class="upload-ico">📁</div>
+          <div style="font-size:14px;font-weight:600">Kéo thả hoặc click để chọn file</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px">CSV, Excel (.xlsx/.xls)</div>
+          <div id="file-name-badge"></div>
+        </div>
+
+        <hr class="sep"/>
+
+        <!-- Preprocessing options -->
+        <div class="card-title" style="margin-bottom:12px">⚙️ Tiền Xử Lý</div>
+        <div class="check-group">
+          <label class="check-item">
+            <input type="checkbox" id="p-null" checked/> Xóa dòng null/rỗng
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="p-dup" checked/> Xóa dòng trùng lặp
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="p-case" checked/> Chuẩn hóa chữ thường
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="p-num"/> Xóa item là số
+          </label>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+          <div class="field" style="margin:0">
+            <label>Độ dài item tối thiểu</label>
+            <input type="number" id="p-minlen" value="2" min="1" max="10"/>
+          </div>
+          <div class="field" style="margin:0">
+            <label>Sản phẩm tối thiểu / giao dịch</label>
+            <input type="number" id="p-mintx" value="1" min="1" max="10"/>
+          </div>
+        </div>
+
+        <hr class="sep"/>
+
+        <!-- Algorithm -->
+        <div class="card-title" style="margin-bottom:12px">🧮 Chọn Thuật Toán</div>
+        <div class="algo-cards">
+          <label class="algo-card selected" onclick="selectAlgo(this,'fpgrowth')">
+            <input type="radio" name="algo" value="fpgrowth" checked/>
+            <div class="algo-title">FP-Growth</div>
+            <div class="algo-desc">Nhanh hơn, ít bộ nhớ hơn. Dùng FP-Tree.</div>
+            <span class="algo-tag" style="background:rgba(0,212,255,.1);color:var(--a1)">⚡ Khuyên dùng</span>
+          </label>
+          <label class="algo-card" onclick="selectAlgo(this,'apriori')">
+            <input type="radio" name="algo" value="apriori"/>
+            <div class="algo-title">Apriori</div>
+            <div class="algo-desc">Cổ điển, dễ hiểu. Candidate generation.</div>
+            <span class="algo-tag" style="background:rgba(124,58,237,.1);color:#a78bfa">📚 Kinh điển</span>
+          </label>
+        </div>
+
+        <!-- Params -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px">
+          <div class="field" style="margin:0">
+            <label title="Tần suất xuất hiện tối thiểu">Min Support</label>
+            <input type="number" id="u-sup" value="0.01" step="0.001" min="0.001" max="1"/>
+          </div>
+          <div class="field" style="margin:0">
+            <label title="Độ tin cậy tối thiểu">Min Confidence</label>
+            <input type="number" id="u-conf" value="0.05" step="0.01" min="0.01" max="1"/>
+          </div>
+          <div class="field" style="margin:0">
+            <label title="Lift >= 1 = tương quan thực">Min Lift</label>
+            <input type="number" id="u-lift" value="1.0" step="0.1" min="0.1"/>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-full" id="run-btn" onclick="runMining()">
+          🚀 Chạy Phân Tích
+        </button>
+      </div>
+
+      <!-- History datasets -->
+      <div class="card" style="margin-top:16px">
+        <div class="card-head">
+          <div class="card-title">📂 Phân Tích Đã Lưu</div>
+          <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="loadDatasets()">↻</button>
+        </div>
+        <div id="ds-list">
+          <div class="empty"><span class="empty-ico">📂</span><p>Chưa có phân tích nào</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: kết quả -->
+    <div>
+      <div class="card" style="position:relative">
+        <div class="loading-overlay" id="mine-overlay">
+          <div class="spin"></div>
+          <span style="color:var(--muted);font-size:13px">Đang chạy thuật toán...</span>
+        </div>
+        <div class="card-title" style="margin-bottom:16px">📊 Kết Quả Phân Tích</div>
+        <div id="mine-result">
+          <div class="empty"><span class="empty-ico">⚙️</span><p>Upload file và nhấn "Chạy Phân Tích"<br>để xem kết quả</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- TAB 5: ANALYTICS -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="panel" id="tab-analytics">
+  <!-- Stat cards -->
+  <div class="g4" id="stat-cards" style="margin-bottom:20px">
+    <div class="stat-card"><div class="sc-icon">🛍️</div><div class="sc-val" id="a-tx">—</div><div class="sc-lbl">Tổng giao dịch</div></div>
+    <div class="stat-card"><div class="sc-icon">📦</div><div class="sc-val" id="a-items">—</div><div class="sc-lbl">Loại sản phẩm</div></div>
+    <div class="stat-card"><div class="sc-icon">🔗</div><div class="sc-val" id="a-rules">—</div><div class="sc-lbl">Luật kết hợp</div></div>
+    <div class="stat-card"><div class="sc-icon">🎯</div><div class="sc-val" id="a-acc">—%</div><div class="sc-lbl">Tỉ lệ chấp nhận gợi ý</div></div>
+  </div>
+
+  <div class="g2">
+    <!-- Top Rules -->
+    <div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🏆 Top Luật Kết Hợp</div>
+          <div class="search-wrap" style="width:180px">
+            <span class="search-ico" style="font-size:13px">🔍</span>
+            <input type="text" id="rules-q" placeholder="Lọc..." oninput="loadRules()" style="padding:7px 10px 7px 32px;font-size:12px"/>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Nếu mua</th><th>→ Gợi ý</th><th>Lift</th><th>Conf</th><th>Sup</th></tr></thead>
+            <tbody id="rules-tbody"><tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">Đang tải...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sản phẩm phổ biến + Strength dist -->
+    <div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px">📈 Sản Phẩm Phổ Biến</div>
+        <div id="popular-list"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-title" style="margin-bottom:16px">💪 Phân Bổ Độ Mạnh Luật</div>
+        <div id="strength-dist"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /.wrap -->
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<script>
+// ═══ STATE ═══════════════════════════════════════════════════════
+let cart = [];
+let sessionId = 'sess_' + Date.now();
+let selectedLayoutItem = null;
+let selectedAlgoValue  = 'fpgrowth';
+let uploadedFile       = null;
+
+// ═══ UTILS ═══════════════════════════════════════════════════════
+function toast(msg, type='ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className   = 'show ' + type;
+  setTimeout(() => { t.className = ''; }, 3000);
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'analytics') loadAnalytics();
+  if (name === 'layout')    loadLayout();
+  if (name === 'customers') loadCustomers();
+  if (name === 'upload')    loadDatasets();
+}
+
+// ═══ HEADER STATS ════════════════════════════════════════════════
+async function loadHeaderStats() {
+  try {
+    const r = await fetch('/api/overview');
+    const d = await r.json();
+    document.getElementById('h-items').textContent = (d.total_items||0).toLocaleString();
+    document.getElementById('h-rules').textContent = (d.total_rules||0).toLocaleString();
+    document.getElementById('h-cust').textContent  = (d.db_stats?.customers||0).toLocaleString();
+    document.getElementById('h-sess').textContent  = (d.db_stats?.sessions||0).toLocaleString();
+  } catch(e) {}
+}
+loadHeaderStats();
+checkActiveDataset();
+
+// ═══ ITEM SEARCH ═════════════════════════════════════════════════
+let ddTimer;
+async function searchItems(q) {
+  clearTimeout(ddTimer);
+  ddTimer = setTimeout(async () => {
+    if (!q) { closeDD('item-dd'); return; }
+    const r = await fetch('/api/items?q=' + encodeURIComponent(q));
+    const items = await r.json();
+    const dd = document.getElementById('item-dd');
+    if (!items.length) { dd.innerHTML = '<div class="dd-item" style="color:var(--muted)">Không tìm thấy</div>'; dd.classList.add('open'); return; }
+    dd.innerHTML = items.slice(0,12).map(i =>
+      `<div class="dd-item" onclick="addToCart('${i.replace(/'/g,"\\'")}')">
+        <span>🛍️</span><span class="item-name">${i}</span>
+       </div>`
+    ).join('');
+    dd.classList.add('open');
+  }, 200);
+}
+
+function searchKeydown(e) {
+  if (e.key === 'Escape') closeDD('item-dd');
+  if (e.key === 'Enter') {
+    const first = document.querySelector('#item-dd .dd-item');
+    if (first) first.click();
+  }
+}
+
+function closeDD(id) {
+  document.getElementById(id)?.classList.remove('open');
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.search-wrap')) {
+    document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  }
+});
+
+// ═══ CART ════════════════════════════════════════════════════════
+function addToCart(item) {
+  if (cart.includes(item)) { toast('Đã có trong giỏ!', 'err'); return; }
+  cart.push(item);
+  renderCart();
+  closeDD('item-dd');
+  document.getElementById('item-search').value = '';
+}
+
+function removeFromCart(item) {
+  cart = cart.filter(i => i !== item);
+  renderCart();
+}
+
+function renderCart() {
+  const el = document.getElementById('cart-area');
+  if (!cart.length) {
+    el.innerHTML = '<span style="color:var(--muted);font-size:13px;font-style:italic">Giỏ hàng trống — tìm và thêm sản phẩm</span>';
+    return;
+  }
+  el.innerHTML = cart.map(i =>
+    `<span class="tag">${i} <button class="tag-x" onclick="removeFromCart('${i.replace(/'/g,"\\'")}')">×</button></span>`
+  ).join('');
+}
+
+function clearCart() {
+  cart = [];
+  renderCart();
+  document.getElementById('rec-grid').innerHTML = '<div class="empty"><span class="empty-ico">🎯</span><p>Thêm sản phẩm vào giỏ<br>để nhận gợi ý thông minh</p></div>';
+  document.getElementById('rule-card').style.display = 'none';
+}
+
+// ═══ RECOMMEND ═══════════════════════════════════════════════════
+async function doRecommend() {
+  const cid = document.getElementById('cust-id').value.trim() || null;
+  document.getElementById('rec-overlay').classList.add('show');
+  try {
+    const r = await fetch('/api/recommend', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ cart, customer_id: cid, session_id: sessionId })
+    });
+    const d = await r.json();
+    renderRecs(d.recommendations);
+    document.getElementById('rec-count').textContent = `${d.recommendations.length} gợi ý · ${d.total_rules} luật`;
+
+    // Load quick history nếu có customer
+    if (cid) loadQuickHist(cid);
+  } catch(e) {
+    toast('Lỗi kết nối server', 'err');
+  } finally {
+    document.getElementById('rec-overlay').classList.remove('show');
+  }
+}
+
+function renderRecs(recs) {
+  const el = document.getElementById('rec-grid');
+  if (!recs.length) { el.innerHTML = '<div class="empty"><span class="empty-ico">😶</span><p>Không tìm được gợi ý phù hợp</p></div>'; return; }
+  el.innerHTML = recs.map((r, i) => {
+    const bdg = r.type === 'rule' ? 'badge-rule' : r.type === 'personalized' ? 'badge-pers' : 'badge-pop';
+    const lbl = r.type === 'rule' ? 'Luật KH' : r.type === 'personalized' ? 'Cá nhân hóa' : 'Phổ biến';
+    const scoreInfo = r.lift ? `Lift: <b>${r.lift}</b> · Conf: <b>${(r.conf*100).toFixed(0)}%</b>` : `Score: <b>${r.score}</b>`;
+    return `
+      <div class="rc" style="animation-delay:${i*0.04}s" onclick="showRuleDetail(${JSON.stringify(r).replace(/"/g,'&quot;')})">
+        <div class="rc-rank">#${i+1}</div>
+        <div class="rc-name">${r.item}</div>
+        <span class="rc-badge ${bdg}">${lbl}</span>
+        <div class="rc-score">${scoreInfo}</div>
+        <button class="rc-add" onclick="event.stopPropagation();addRecToCart(this,'${r.item.replace(/'/g,"\\'")}')">+ Thêm vào giỏ</button>
+      </div>`;
+  }).join('');
+}
+
+function addRecToCart(btn, item) {
+  if (!cart.includes(item)) {
+    cart.push(item);
+    renderCart();
+    btn.textContent = '✓ Đã thêm';
+    btn.classList.add('added');
+    // Feedback
+    const cid = document.getElementById('cust-id').value.trim();
+    if (cid) {
+      fetch('/api/feedback', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ customer_id: cid, session_id: sessionId, item })
+      });
+    }
+  }
+}
+
+function showRuleDetail(r) {
+  const card = document.getElementById('rule-card');
+  card.style.display = 'block';
+  const html = r.lift ? `
+    <div style="font-size:13px;margin-bottom:10px;color:var(--muted2)">
+      <b style="color:var(--text)">${r.rule}</b>
+    </div>
+    <div style="display:flex;gap:20px;flex-wrap:wrap">
+      <div><div style="font-size:22px;font-weight:700;font-family:JetBrains Mono,monospace;color:var(--a1)">${r.lift}</div><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Lift</div></div>
+      <div><div style="font-size:22px;font-weight:700;font-family:JetBrains Mono,monospace;color:var(--a3)">${(r.conf*100).toFixed(1)}%</div><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Confidence</div></div>
+      <div><div style="font-size:22px;font-weight:700;font-family:JetBrains Mono,monospace;color:var(--a4)">${(r.support*100).toFixed(2)}%</div><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Support</div></div>
+    </div>` : `<div style="color:var(--muted)">${r.rule}</div>`;
+  document.getElementById('rule-detail').innerHTML = html;
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ═══ SAVE SESSION ════════════════════════════════════════════════
+async function saveSession() {
+  const cid   = document.getElementById('cust-id').value.trim() || 'guest_' + Date.now().toString(36);
+  const cname = document.getElementById('cust-name').value.trim() || cid;
+  if (!cart.length) { toast('Giỏ hàng trống!', 'err'); return; }
+  try {
+    const r = await fetch('/api/session/save', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ cart, customer_id: cid, customer_name: cname, session_id: sessionId })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      toast(`✅ Đã lưu ${cart.length} sản phẩm cho "${cname}"`);
+      document.getElementById('cust-id').value = d.customer_id;
+      sessionId = 'sess_' + Date.now();
+      loadHeaderStats();
+      document.getElementById('save-msg').innerHTML = `<div class="alert alert-ok">✅ Lưu thành công! ID: <code>${d.customer_id}</code> · Phiên: <code>${d.session_id.slice(0,8)}</code></div>`;
+    }
+  } catch(e) { toast('Lỗi lưu phiên', 'err'); }
+}
+
+// ═══ QUICK HISTORY ═══════════════════════════════════════════════
+async function loadQuickHist(cid) {
+  try {
+    const r = await fetch('/api/customer/' + encodeURIComponent(cid));
+    if (!r.ok) return;
+    const d = await r.json();
+    if (!d.top_items.length) return;
+    const card = document.getElementById('quick-hist');
+    card.style.display = 'block';
+    const max = d.top_items[0].cnt;
+    document.getElementById('quick-hist-list').innerHTML = d.top_items.slice(0,6).map(i =>
+      `<div class="hist-item">
+        <span style="font-size:13px;width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i.item}</span>
+        <div class="hist-bar"><div class="prog-bar"><div class="prog-fill" style="width:${(i.cnt/max*100).toFixed(0)}%"></div></div></div>
+        <span style="font-size:12px;color:var(--a1);font-family:JetBrains Mono,monospace;width:32px;text-align:right">${i.cnt}×</span>
+        <button class="btn btn-ghost" style="padding:4px 8px;font-size:11px;margin-left:8px" onclick="addToCart('${i.item.replace(/'/g,"\\'")}')">+</button>
+       </div>`
+    ).join('');
+  } catch(e) {}
+}
+
+// ═══ CUSTOMERS TAB ════════════════════════════════════════════════
+async function loadCustomers() {
+  const el = document.getElementById('cust-list');
+  try {
+    const r  = await fetch('/api/customers');
+    const cs = await r.json();
+    if (!cs.length) {
+      el.innerHTML = '<div class="empty"><span class="empty-ico">👤</span><p>Chưa có khách hàng nào.<br>Lưu phiên mua đầu tiên!</p></div>';
+      return;
+    }
+    el.innerHTML = cs.map(c =>
+      `<div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:9px;cursor:pointer;transition:background .15s;border-bottom:1px solid var(--border)"
+           onmouseover="this.style.background='var(--s3)'" onmouseout="this.style.background=''"
+           onclick="loadCustomerDetail('${c.id}')">
+        <div class="cust-avatar" style="width:38px;height:38px;font-size:16px">${(c.name||c.id)[0].toUpperCase()}</div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:13px">${c.name||c.id}</div>
+          <div style="font-size:11px;color:var(--muted)">${c.id} · ${c.visit_count} lần mua</div>
+        </div>
+        <span class="chip chip-blue" style="font-size:10px">${c.visit_count}×</span>
+       </div>`
+    ).join('');
+  } catch(e) { el.innerHTML = '<div class="alert alert-err">Lỗi tải dữ liệu</div>'; }
+}
+
+async function loadCustomerDetail(cid) {
+  const card  = document.getElementById('cust-detail');
+  const empty = document.getElementById('cust-empty-hint');
+  card.style.display = 'block';
+  empty.style.display = 'none';
+  document.getElementById('cust-detail-inner').innerHTML = '<div class="empty"><div class="spin" style="display:block;margin:0 auto"></div></div>';
+  try {
+    const r = await fetch('/api/customer/' + encodeURIComponent(cid));
+    const d = await r.json();
+    const c = d.customer;
+    const maxCnt = d.top_items[0]?.cnt || 1;
+    document.getElementById('cust-detail-inner').innerHTML = `
+      <div class="cust-header">
+        <div class="cust-avatar">${(c.name||c.id)[0].toUpperCase()}</div>
+        <div>
+          <div style="font-size:16px;font-weight:700">${c.name||c.id}</div>
+          <div style="font-size:12px;color:var(--muted)">${c.id} · ${c.visit_count} lần mua · ${c.created_at}</div>
+        </div>
+        <button class="btn btn-primary" style="margin-left:auto;padding:8px 14px;font-size:12px"
+          onclick="document.getElementById('cust-id').value='${c.id}';switchTab('recommend');loadQuickHist('${c.id}')">
+          🛒 Mua hàng
+        </button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+        <div class="stat-card"><div class="sc-val">${d.sessions.length}</div><div class="sc-lbl">Phiên gần đây</div></div>
+        <div class="stat-card"><div class="sc-val">${d.top_items.length}</div><div class="sc-lbl">Loại SP đã mua</div></div>
+      </div>
+      <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--muted2);margin-bottom:10px">Sản phẩm hay mua</div>
+      ${d.top_items.map(i => `
+        <div class="hist-item">
+          <span style="font-size:12px;flex:1">${i.item}</span>
+          <div class="hist-bar"><div class="prog-bar"><div class="prog-fill" style="width:${(i.cnt/maxCnt*100).toFixed(0)}%"></div></div></div>
+          <span style="font-size:11px;color:var(--a1);font-family:JetBrains Mono,monospace;width:28px;text-align:right">${i.cnt}</span>
+        </div>`).join('')}
+      ${d.sessions.length ? `
+        <hr class="sep"/>
+        <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--muted2);margin-bottom:10px">Phiên Mua Gần Đây</div>
+        ${d.sessions.slice(0,5).map(s => {
+          const items = JSON.parse(s.items_json||'[]');
+          return `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:12px">
+            <span style="color:var(--muted2)">${s.started_at}</span> ·
+            <span style="color:var(--a1)">${items.length} sản phẩm</span>:
+            <span style="color:var(--muted)">${items.slice(0,4).join(', ')}${items.length>4?'...':''}</span>
+          </div>`;
+        }).join('')}
+      ` : ''}
+    `;
+  } catch(e) { document.getElementById('cust-detail-inner').innerHTML = '<div class="alert alert-err">Lỗi tải chi tiết</div>'; }
+}
+
+// ═══ LAYOUT TAB ══════════════════════════════════════════════════
+let zonesData = [];
+let prodZonesData = {};
+let selectedZoneId = null;
+
+async function loadLayout() {
+  try {
+    const r = await fetch('/api/layout/zones');
+    const d = await r.json();
+    zonesData = d.zones;
+    prodZonesData = {};
+    d.product_zones.forEach(p => { prodZonesData[p.item] = p; });
+    renderStoreCanvas(d.zones, d.product_zones);
+    renderZoneLegend(d.zones, d.product_zones);
+    populateZoneSelect(d.zones);
+    loadLayoutSuggestions();
+  } catch(e) {}
+}
+
+function renderStoreCanvas(zones, pz) {
+  const canvas = document.getElementById('store-canvas');
+  const zoneCounts = {};
+  pz.forEach(p => { zoneCounts[p.zone_id] = (zoneCounts[p.zone_id]||0) + 1; });
+  canvas.innerHTML = zones.map(z => {
+    const cnt = zoneCounts[z.id] || 0;
+    const alpha = cnt > 0 ? Math.min(0.3 + cnt * 0.1, 0.8) : 0.25;
+    return `<div class="zone-block" id="zb-${z.id}"
+      style="left:${z.position_x}px;top:${z.position_y}px;width:${z.width||120}px;height:${z.height||80}px;
+             background:${z.zone_color||'#4b5563'}${Math.round(alpha*255).toString(16).padStart(2,'0')};
+             border-color:${z.zone_color||'#4b5563'}66;"
+      onclick="selectZoneBlock(${z.id},'${z.zone_name}')">
+      <div class="zone-lbl">${z.zone_name}</div>
+      <div class="zone-count">${cnt ? cnt + ' sp' : 'trống'}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectZoneBlock(id, name) {
+  document.querySelectorAll('.zone-block').forEach(b => b.classList.remove('selected'));
+  document.getElementById('zb-' + id)?.classList.add('selected');
+  selectedZoneId = id;
+  document.getElementById('zone-select').value = id;
+  showZoneProducts(id, name);
+}
+
+function showZoneProducts(zoneId, zoneName) {
+  const items = Object.entries(prodZonesData)
+    .filter(([_, v]) => v.zone_id === zoneId)
+    .map(([item]) => item);
+  const card = document.getElementById('zone-products-card');
+  card.style.display = 'block';
+  document.getElementById('zone-products-title').textContent = `📦 ${zoneName} (${items.length} sp)`;
+  document.getElementById('zone-products-list').innerHTML = items.length
+    ? items.map(i => `
+        <div style="padding:6px 0;font-size:13px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i}</span>
+          <button class="btn btn-ghost"
+            style="padding:2px 8px;font-size:11px;color:var(--red);border-color:rgba(239,68,68,.2);flex-shrink:0"
+            title="Xóa khỏi zone"
+            onclick="removeFromZone('${i.replace(/'/g,"\\'")}','${zoneName.replace(/'/g,"\\'")}')">✕</button>
+        </div>`).join('')
+    : '<div style="color:var(--muted);font-size:13px">Chưa có sản phẩm nào trong zone này</div>';
+}
+
+function populateZoneSelect(zones) {
+  const sel = document.getElementById('zone-select');
+  sel.innerHTML = '<option value="">-- Chọn zone --</option>' +
+    zones.map(z => `<option value="${z.id}">${z.zone_name}</option>`).join('');
+}
+
+function renderZoneLegend(zones, pz) {
+  const counts = {};
+  pz.forEach(p => { counts[p.zone_id] = (counts[p.zone_id]||0) + 1; });
+  document.getElementById('zone-legend').innerHTML = zones.map(z =>
+    `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px">
+      <div style="width:12px;height:12px;border-radius:3px;background:${z.zone_color};flex-shrink:0"></div>
+      <span style="flex:1">${z.zone_name}</span>
+      <span style="font-size:11px;color:var(--muted)">${counts[z.id]||0} sp</span>
+     </div>`
+  ).join('');
+}
+
+async function loadLayoutSuggestions() {
+  try {
+    const r = await fetch('/api/layout/suggestions');
+    const sug = await r.json();
+    const el = document.getElementById('layout-sug-list');
+    if (!sug.length) {
+      el.innerHTML = '<div class="empty"><span class="empty-ico">ℹ️</span><p>Chưa đủ luật để gợi ý</p></div>';
+      return;
+    }
+
+    el.innerHTML = sug.map(s => {
+      const zATag = s.zone_a
+        ? `<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:rgba(0,212,255,.1);color:var(--a1)">${s.zone_a}</span>`
+        : `<span style="font-size:10px;color:var(--muted)">chưa xếp</span>`;
+      const zBTag = s.zone_b
+        ? `<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:rgba(0,212,255,.1);color:var(--a1)">${s.zone_b}</span>`
+        : `<span style="font-size:10px;color:var(--muted)">chưa xếp</span>`;
+
+      const statusRow = s.same_zone
+        ? `<span style="font-size:11px;color:var(--a3)">✅ Đã cùng zone</span>`
+        : (() => {
+            const btnA = s.zone_b_id
+              ? `<button class="btn btn-ghost" style="font-size:10px;padding:2px 7px;flex:1"
+                   title="Xếp '${s.item_a}' vào zone của '${s.item_b}'"
+                   onclick="quickAssignItem('${s.item_a.replace(/'/g,"\\'")}',${s.zone_b_id})">
+                   ← ${s.item_a.length > 14 ? s.item_a.slice(0,14) + '…' : s.item_a}
+                 </button>` : '';
+            const btnB = s.zone_a_id
+              ? `<button class="btn btn-ghost" style="font-size:10px;padding:2px 7px;flex:1"
+                   title="Xếp '${s.item_b}' vào zone của '${s.item_a}'"
+                   onclick="quickAssignItem('${s.item_b.replace(/'/g,"\\'")}',${s.zone_a_id})">
+                   ${s.item_b.length > 14 ? s.item_b.slice(0,14) + '…' : s.item_b} →
+                 </button>` : '';
+            return (btnA || btnB)
+              ? `<div style="display:flex;gap:4px">${btnA}${btnB}</div>`
+              : `<span style="font-size:10px;color:var(--muted)">⚠️ Nên đặt gần nhau</span>`;
+          })();
+
+      return `
+        <div style="padding:10px 0;border-bottom:1px solid var(--border)">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+            <div style="font-size:12px;font-weight:600">
+              ${s.item_a} <span style="color:var(--muted);font-weight:400">↔</span> ${s.item_b}
+            </div>
+            <span style="font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--a1);flex-shrink:0;margin-left:8px">
+              Lift ${s.lift}
+            </span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;font-size:10px;color:var(--muted)">
+            <span>${s.item_a}:</span>${zATag}
+            <span style="margin:0 2px">·</span>
+            <span>${s.item_b}:</span>${zBTag}
+          </div>
+          ${statusRow}
+        </div>`;
+    }).join('');
+  } catch(e) {}
+}
+
+async function removeFromZone(item, zoneName) {
+  if (!confirm(`Xóa "${item}" khỏi zone "${zoneName}"?`)) return;
+  try {
+    const r = await fetch('/api/layout/remove', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ item })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      toast(`Đã xóa "${item}" khỏi ${zoneName}`);
+      loadLayout();
+    }
+  } catch(e) { toast('Lỗi xóa sản phẩm', 'err'); }
+}
+
+async function quickAssignItem(item, zoneId) {
+  try {
+    const r = await fetch('/api/layout/assign', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ item, zone_id: parseInt(zoneId) })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      const zName = zonesData.find(z => z.id === parseInt(zoneId))?.zone_name || 'zone';
+      toast(`✅ Đã xếp "${item}" vào ${zName}`);
+      loadLayout();
+    }
+  } catch(e) { toast('Lỗi phân công', 'err'); }
+}
+
+// Layout item search
+async function searchLayoutItems(q) {
+  if (!q) { closeDD('layout-dd'); return; }
+  const r = await fetch('/api/items?q=' + encodeURIComponent(q));
+  const items = await r.json();
+  const dd = document.getElementById('layout-dd');
+  dd.innerHTML = items.slice(0,10).map(i =>
+    `<div class="dd-item" onclick="selectLayoutItem('${i.replace(/'/g,"\\'")}')">
+      <span>📦</span><span>${i}</span></div>`
+  ).join('');
+  dd.classList.add('open');
+}
+
+function selectLayoutItem(item) {
+  selectedLayoutItem = item;
+  document.getElementById('layout-search').value = item;
+  document.getElementById('selected-item-badge').style.display = 'block';
+  document.getElementById('selected-item-name').textContent = item;
+  closeDD('layout-dd');
+  loadZoneSuggestions(item);
+}
+
+async function loadZoneSuggestions(item) {
+  const area = document.getElementById('zone-sug-area');
+  area.style.display = 'block';
+  document.getElementById('cur-zone-info').innerHTML = '';
+  document.getElementById('labeled-pred-area').style.display = 'none';
+  document.getElementById('labeled-pred-card').innerHTML = '';
+  document.getElementById('zone-sug-list').innerHTML =
+    '<div style="color:var(--muted);font-size:12px;padding:4px 0">Đang phân tích...</div>';
+  document.getElementById('assign-msg').innerHTML = '';
+
+  try {
+    const r = await fetch('/api/layout/suggest_zone?item=' + encodeURIComponent(item));
+    const d = await r.json();
+
+    // ── Zone hiện tại + nút xóa ──
+    if (d.current_zone) {
+      document.getElementById('cur-zone-info').innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;
+             background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.18);
+             border-radius:8px;font-size:12px;margin-bottom:8px">
+          <span style="flex:1">Đang ở: <b style="color:var(--text)">${d.current_zone.zone_name}</b></span>
+          <button class="btn-reset"
+            onclick="removeFromZone('${item.replace(/'/g,"\\'")}','${d.current_zone.zone_name.replace(/'/g,"\\'")}')">
+            ✕ Xóa khỏi zone
+          </button>
+        </div>`;
+    }
+
+    // ── Dự đoán từ dữ liệu gán nhãn ──
+    if (d.labeled_prediction) {
+      const lp = d.labeled_prediction;
+      document.getElementById('labeled-pred-area').style.display = 'block';
+      document.getElementById('labeled-pred-card').innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;
+             background:linear-gradient(135deg,rgba(139,92,246,.12),rgba(0,212,255,.08));
+             border:1.5px solid rgba(139,92,246,.4);border-radius:10px;cursor:pointer;
+             transition:all .15s;margin-bottom:4px"
+             onclick="pickZoneSuggestion(${lp.zone_id},'${lp.zone_name.replace(/'/g,"\\'")}')">
+          <div style="width:14px;height:14px;border-radius:4px;background:${lp.zone_color};flex-shrink:0;
+               box-shadow:0 0 6px ${lp.zone_color}88"></div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px;font-weight:700;color:var(--text)">${lp.zone_name}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:1px">
+              Danh mục: <span style="color:var(--a2)">${lp.category}</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0">
+            <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;
+                 background:rgba(139,92,246,.2);color:#a78bfa">Dữ liệu học</span>
+            <span style="font-size:10px;color:var(--a3)">Click để chọn</span>
+          </div>
+        </div>`;
+      // Tự động pre-select zone trong dropdown
+      document.getElementById('zone-select').value = lp.zone_id;
+      document.getElementById('assign-msg').innerHTML =
+        `<div class="alert alert-info" style="padding:7px 12px">
+           Dự đoán: <b>${lp.zone_name}</b> — xác nhận bằng nút Phân Công bên dưới
+         </div>`;
+    }
+
+    // ── Gợi ý từ luật kết hợp ──
+    const ruleSugHeader = document.getElementById('rule-sug-header');
+    if (!d.suggestions.length) {
+      ruleSugHeader.style.display = d.labeled_prediction ? 'none' : 'block';
+      document.getElementById('zone-sug-list').innerHTML = d.labeled_prediction ? '' :
+        '<div style="color:var(--muted);font-size:11px;padding:2px 0">Chưa có gợi ý — sản phẩm liên quan chưa được phân zone</div>';
+      return;
+    }
+    ruleSugHeader.style.display = 'block';
+    document.getElementById('zone-sug-list').innerHTML = d.suggestions.map((s, i) => {
+      const isTop = i === 0 && !d.labeled_prediction;
+      return `
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:5px;
+             border:1px solid ${isTop ? 'rgba(0,212,255,.35)' : 'var(--border)'};
+             background:${isTop ? 'rgba(0,212,255,.05)' : 'var(--s1)'};
+             border-radius:8px;cursor:pointer;transition:all .15s"
+             onclick="pickZoneSuggestion(${s.zone_id},'${s.zone_name.replace(/'/g,"\\'")}')">
+          <div style="width:10px;height:10px;border-radius:3px;background:${s.zone_color};flex-shrink:0"></div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:12px;font-weight:600;color:${isTop ? 'var(--a1)' : 'var(--text)'}">
+              ${isTop ? '⭐ ' : ''}${s.zone_name}
+            </div>
+            <div style="font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+              ${s.count} sp liên quan: ${s.items.join(', ')}
+            </div>
+          </div>
+          <span style="font-size:10px;font-family:'JetBrains Mono',monospace;
+               color:var(--a3);flex-shrink:0">${s.score}</span>
+        </div>`;
+    }).join('');
+  } catch(e) {
+    document.getElementById('zone-sug-list').innerHTML =
+      '<div style="color:var(--red);font-size:11px">Lỗi tải gợi ý</div>';
+  }
+}
+
+function pickZoneSuggestion(zoneId, zoneName) {
+  document.getElementById('zone-select').value = zoneId;
+  document.getElementById('assign-msg').innerHTML =
+    `<div class="alert alert-info" style="padding:7px 12px">Đã chọn zone <b>${zoneName}</b> — nhấn Phân Công để xác nhận</div>`;
+}
+
+async function assignToZone() {
+  const item    = selectedLayoutItem || document.getElementById('layout-search').value.trim();
+  const zone_id = document.getElementById('zone-select').value;
+  const el      = document.getElementById('assign-msg');
+  if (!item || !zone_id) { el.innerHTML = '<div class="alert alert-err">Chọn sản phẩm và zone!</div>'; return; }
+  try {
+    const r = await fetch('/api/layout/assign', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ item, zone_id: parseInt(zone_id) })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      el.innerHTML = `<div class="alert alert-ok">✅ Đã phân "<b>${item}</b>" vào zone!</div>`;
+      toast('Đã cập nhật gian hàng');
+      loadLayout();
+    }
+  } catch(e) { el.innerHTML = '<div class="alert alert-err">Lỗi!</div>'; }
+}
+
+// ═══ UPLOAD & MINING ═════════════════════════════════════════════
+function fileSelected(input) {
+  uploadedFile = input.files[0];
+  if (uploadedFile) {
+    document.getElementById('file-name-badge').innerHTML =
+      `<div class="upload-name">📄 ${uploadedFile.name} (${(uploadedFile.size/1024).toFixed(1)} KB)</div>`;
+    toast(`📁 Đã chọn: ${uploadedFile.name}`);
+  }
+}
+
+const uz = document.getElementById('upload-zone');
+uz.addEventListener('dragover', e => { e.preventDefault(); uz.classList.add('dragover'); });
+uz.addEventListener('dragleave', () => uz.classList.remove('dragover'));
+uz.addEventListener('drop', e => {
+  e.preventDefault(); uz.classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if (f) { uploadedFile = f; document.getElementById('file-name-badge').innerHTML = `<div class="upload-name">📄 ${f.name}</div>`; }
+});
+
+function selectAlgo(label, val) {
+  document.querySelectorAll('.algo-card').forEach(c => c.classList.remove('selected'));
+  label.classList.add('selected');
+  selectedAlgoValue = val;
+}
+
+async function runMining() {
+  if (!uploadedFile) { toast('Chưa chọn file!', 'err'); return; }
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Đang xử lý...';
+  document.getElementById('mine-overlay').classList.add('show');
+
+  const fd = new FormData();
+  fd.append('file', uploadedFile);
+  fd.append('algorithm', selectedAlgoValue);
+  fd.append('min_support',    document.getElementById('u-sup').value);
+  fd.append('min_confidence', document.getElementById('u-conf').value);
+  fd.append('min_lift',       document.getElementById('u-lift').value);
+  fd.append('remove_nulls',       document.getElementById('p-null').checked);
+  fd.append('remove_duplicates',  document.getElementById('p-dup').checked);
+  fd.append('normalize_case',     document.getElementById('p-case').checked);
+  fd.append('remove_numeric',     document.getElementById('p-num').checked);
+  fd.append('min_item_len',       document.getElementById('p-minlen').value);
+  fd.append('min_items_per_tx',   document.getElementById('p-mintx').value);
+
+  try {
+    const r = await fetch('/api/upload', { method: 'POST', body: fd });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    renderMineResult(d);
+    loadDatasets();
+    toast(`✅ Tìm được ${d.n_rules} luật kết hợp!`);
+  } catch(e) {
+    document.getElementById('mine-result').innerHTML = `<div class="alert alert-err">❌ ${e.message}</div>`;
+    toast('Lỗi phân tích: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🚀 Chạy Phân Tích';
+    document.getElementById('mine-overlay').classList.remove('show');
+  }
+}
+
+function renderMineResult(d) {
+  const algo_lbl = d.algorithm === 'fpgrowth' ? '⚡ FP-Growth' : '📚 Apriori';
+  const prep_html = d.prep_report.map(s => `<li>${s}</li>`).join('');
+  const rules_html = d.top_rules.map((r, i) => `
+    <tr>
+      <td><span class="chip chip-purple">${r.ant}</span></td>
+      <td><span class="chip chip-green">${r.con}</span></td>
+      <td><b style="color:var(--a1);font-family:JetBrains Mono,monospace">${r.lift}</b></td>
+      <td>${(r.conf*100).toFixed(1)}%</td>
+      <td>${(r.sup*100).toFixed(2)}%</td>
+    </tr>`).join('');
+  const items_html = d.top_items.map(i =>
+    `<div class="hist-item"><span style="font-size:12px;flex:1">${i.item}</span>
+      <span style="font-size:11px;color:var(--a4);font-family:JetBrains Mono,monospace">${i.freq}×</span></div>`
+  ).join('');
+
+  const switchBtn = d.dataset_id && d.n_rules > 0 ? `
+    <button class="btn btn-primary" style="margin-bottom:16px;width:100%"
+      onclick="switchToDataset('${d.dataset_id}','${(d.name||'Dataset').replace(/'/g,"\\'")}',${d.n_rules})">
+      🔁 Dùng dataset này để gợi ý (${d.n_rules} luật)
+    </button>` : '';
+
+  document.getElementById('mine-result').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px">
+      <div class="stat-card"><div class="sc-val">${d.n_transactions.toLocaleString()}</div><div class="sc-lbl">Giao dịch</div></div>
+      <div class="stat-card"><div class="sc-val">${d.n_items}</div><div class="sc-lbl">Sản phẩm</div></div>
+      <div class="stat-card"><div class="sc-val">${d.n_rules}</div><div class="sc-lbl">Luật kết hợp</div></div>
+    </div>
+    <div class="alert alert-info" style="margin-bottom:12px">Thuật toán: <b>${algo_lbl}</b> · ID: <code>${d.dataset_id}</code></div>
+    <div class="alert alert-ok" style="margin-bottom:16px">
+      <b>Báo cáo tiền xử lý:</b><ul style="padding-left:16px;margin-top:4px">${prep_html}</ul>
+    </div>
+    ${switchBtn}
+    ${d.n_rules > 0 ? `
+      <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--muted2);margin-bottom:10px">
+        Top ${Math.min(20, d.top_rules.length)} Luật Kết Hợp
+      </div>
+      <div class="tbl-wrap" style="margin-bottom:16px">
+        <table>
+          <thead><tr><th>Antecedent</th><th>→ Consequent</th><th>Lift</th><th>Conf</th><th>Sup</th></tr></thead>
+          <tbody>${rules_html}</tbody>
+        </table>
+      </div>` : '<div class="alert alert-err">Không tìm được luật. Thử giảm min_support.</div>'}
+    <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--muted2);margin-bottom:10px">
+      Top Sản Phẩm Phổ Biến
+    </div>
+    ${items_html}
+  `;
+}
+
+// ═══ ACTIVE DATASET ══════════════════════════════════════════════
+async function checkActiveDataset() {
+  try {
+    const r = await fetch('/api/active_dataset');
+    const d = await r.json();
+    const banner = document.getElementById('active-banner');
+    if (d.active) {
+      document.getElementById('ab-name').textContent = d.name;
+      document.getElementById('ab-rules').textContent = `${d.n_rules} luật · ${d.algorithm}`;
+      banner.classList.add('show');
+    } else {
+      banner.classList.remove('show');
+    }
+  } catch(e) {}
+}
+
+async function switchToDataset(dsId, name, nRules) {
+  try {
+    const r = await fetch('/api/switch_dataset/' + dsId, { method: 'POST' });
+    const d = await r.json();
+    if (d.error) { toast('Lỗi: ' + d.error, 'err'); return; }
+    document.getElementById('ab-name').textContent = name || d.name;
+    document.getElementById('ab-rules').textContent = `${d.n_rules} luật`;
+    document.getElementById('active-banner').classList.add('show');
+    toast(`✅ Đã chuyển sang dataset "${name}" (${d.n_rules} luật)`);
+    loadHeaderStats();
+    if (cart.length > 0) doRecommend();
+  } catch(e) { toast('Lỗi chuyển dataset', 'err'); }
+}
+
+async function resetDataset() {
+  try {
+    const r = await fetch('/api/reset_dataset', { method: 'POST' });
+    const d = await r.json();
+    document.getElementById('active-banner').classList.remove('show');
+    toast(`↩ Quay về dataset mặc định (${d.n_rules} luật)`);
+    loadHeaderStats();
+    if (cart.length > 0) doRecommend();
+  } catch(e) {}
+}
+
+async function loadDatasets() {
+  try {
+    const r = await fetch('/api/datasets');
+    const ds = await r.json();
+    const el = document.getElementById('ds-list');
+    if (!ds.length) { el.innerHTML = '<div class="empty"><span class="empty-ico">📂</span><p>Chưa có phân tích nào</p></div>'; return; }
+    el.innerHTML = ds.map(d =>
+      `<div style="padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer"
+           onclick="loadDatasetDetail('${d.id}')">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:13px;font-weight:600">${d.name}</span>
+          <span class="chip ${d.algorithm==='fpgrowth'?'chip-blue':'chip-purple'}">${d.algorithm}</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">
+          ${d.n_transactions.toLocaleString()} giao dịch · ${d.n_items} sp · ${d.n_rules} luật · ${d.uploaded_at}
+        </div>
+       </div>`
+    ).join('');
+  } catch(e) {}
+}
+
+async function loadDatasetDetail(id) {
+  try {
+    const r = await fetch('/api/datasets/' + id);
+    const d = await r.json();
+    renderMineResult({
+      dataset_id    : d.id,
+      algorithm     : d.algorithm,
+      n_transactions: d.n_transactions,
+      n_items       : d.n_items,
+      n_rules       : d.n_rules,
+      prep_report   : ['Dữ liệu đã được lưu'],
+      top_rules     : d.rules_json,
+      top_items     : Object.entries(d.items_freq_json).map(([item,freq])=>({item,freq}))
+    });
+    toast('Đã tải phân tích: ' + d.name);
+  } catch(e) {}
+}
+
+// ═══ ANALYTICS TAB ═══════════════════════════════════════════════
+async function loadAnalytics() {
+  try {
+    const r = await fetch('/api/overview');
+    const d = await r.json();
+    document.getElementById('a-tx').textContent    = (d.total_transactions||0).toLocaleString();
+    document.getElementById('a-items').textContent = (d.total_items||0).toLocaleString();
+    document.getElementById('a-rules').textContent = (d.total_rules||0).toLocaleString();
+    document.getElementById('a-acc').textContent   = (d.db_stats?.rec_acceptance_rate||0).toFixed(1) + '%';
+    loadRules();
+    renderPopular(d.popular_items);
+    renderStrength(d.strength_distribution, d.total_rules);
+  } catch(e) {}
+}
+
+async function loadRules() {
+  const q = document.getElementById('rules-q')?.value || '';
+  try {
+    const r = await fetch('/api/rules?q=' + encodeURIComponent(q) + '&limit=50');
+    const rules = await r.json();
+    const tbody = document.getElementById('rules-tbody');
+    if (!rules.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">Không có luật phù hợp</td></tr>'; return; }
+    tbody.innerHTML = rules.map(r =>
+      `<tr>
+        <td><span class="chip chip-purple" style="font-size:11px">${r.ant}</span></td>
+        <td><span class="chip chip-green" style="font-size:11px">${r.con}</span></td>
+        <td><b style="color:var(--a1);font-family:JetBrains Mono,monospace;font-size:12px">${r.lift}</b></td>
+        <td style="font-family:JetBrains Mono,monospace;font-size:12px">${(r.conf*100).toFixed(1)}%</td>
+        <td style="font-family:JetBrains Mono,monospace;font-size:12px">${(r.sup*100).toFixed(2)}%</td>
+       </tr>`
+    ).join('');
+  } catch(e) {}
+}
+
+function renderPopular(items) {
+  if (!items) return;
+  const max = items[0]?.freq || 1;
+  document.getElementById('popular-list').innerHTML = items.map(i =>
+    `<div class="hist-item">
+      <span style="font-size:12px;width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i.item}</span>
+      <div class="hist-bar"><div class="prog-bar"><div class="prog-fill" style="width:${(i.freq/max*100).toFixed(0)}%"></div></div></div>
+      <span style="font-size:11px;color:var(--a4);font-family:JetBrains Mono,monospace;width:60px;text-align:right">${i.freq.toLocaleString()}</span>
+     </div>`
+  ).join('');
+}
+
+function renderStrength(dist, total) {
+  if (!dist) return;
+  const colors = {'Rất mạnh':'var(--red)','Mạnh':'var(--a4)','Trung bình':'var(--a3)','Yếu':'var(--muted)'};
+  const labels = ['Rất mạnh','Mạnh','Trung bình','Yếu'];
+  document.getElementById('strength-dist').innerHTML = labels.map(l => {
+    const cnt = dist[l] || 0;
+    const pct = total > 0 ? (cnt/total*100).toFixed(1) : 0;
+    return `
+      <div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:12px">
+          <span style="color:${colors[l]}">${l}</span>
+          <span style="color:var(--muted2)">${cnt} luật (${pct}%)</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${colors[l]}"></div></div>
+      </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

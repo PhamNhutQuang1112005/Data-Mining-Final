@@ -1,0 +1,32 @@
+BÁO CÁO LÀM SẠCH DỮ LIỆU — Groceries Vietnam Extended
+============================================================
+File đầu vào : Groceries_Vietnam_Extended.xlsx
+Tổng dòng gốc: 140,769
+
+  Dòng trùng lặp hoàn toàn                  2,799  (1.99%)
+  itemDescription bị null/rỗng              3,040  (2.16%)
+  itemDescription là chuỗi số ("1234")        510  (0.36%)
+  itemDescription toàn chữ HOA              1,644  (1.17%)
+  itemDescription có khoảng trắng thừa      2,037  (1.45%)
+  Date không hợp lệ                         2,040  (1.45%)
+  Member_number không hợp lệ                1,020  (0.72%)
+
+  [2.1] Xoá trùng lặp           : -2,799 dòng  → còn 137,970
+  [2.2] Xoá ngày không hợp lệ   : -2,036 dòng  → còn 135,934
+  [2.3] Xoá Member_number lỗi    : -1,004 dòng  → còn 134,930
+  [2.4] Xoá itemDescription rỗng : -2,717 dòng  → còn 132,213
+  [2.5] Xoá itemDesc là số        : -494 dòng  → còn 131,719
+         Sản phẩm độc nhất: 1,760 → 413
+  [2.7] Xoá dup trong transaction: -0 dòng  → còn 131,719
+
+KẾT QUẢ SAU LÀM SẠCH
+============================================================
+  Dòng còn lại     : 131,719
+  Giao dịch        : 34,042
+  Loại sản phẩm    : 413
+  Dòng đã loại bỏ  : 9,050  (6.43%)
+
+FILE XUẤT
+============================================================
+  Preprocessing_data.csv
+  Matrix.csv

@@ -1,0 +1,12 @@
+{
+  "algorithm": "apriori",
+  "min_support": 0.01,
+  "min_confidence": 0.2,
+  "min_lift": 1.0,
+  "max_len": 4,
+  "time_sec": 1.070195,
+  "mem_mb": 894.4977,
+  "n_freq_items": 425,
+  "n_maximal_items": 188,
+  "n_rules": 1735
+}
